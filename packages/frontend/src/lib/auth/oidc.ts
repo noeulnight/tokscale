@@ -3,9 +3,9 @@ import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import * as oidc from "openid-client";
 import { z } from "zod";
+import { OIDC_AVATAR_PATH } from "@/lib/avatar";
 import { db, users } from "@/lib/db";
 import { getPublicOrigin } from "@/lib/seo/urls";
-import { OIDC_USERNAME_PREFIX } from "@/lib/validation/username";
 
 const FLOW_COOKIE = "tt_oidc_flow";
 const CALLBACK_PATH = "/api/auth/oidc/callback";
@@ -96,19 +96,19 @@ async function findOrCreateOidcUser(issuer: string, subject: string, profile: oi
   const user = await findUser();
   if (user) return user.id;
 
-  // GitHub handles cannot contain consecutive hyphens. Use a separate
-  // namespace while keeping the public handle valid for Tokscale routes.
+  // The issuer and subject identify the account. The provider's username is
+  // used for the public profile, with a stable suffix only on collision.
   const stem = profile.preferred_username?.toLowerCase().replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "").slice(0, 20).replace(/-+$/g, "") || "user";
   const suffix = createHash("sha256").update(JSON.stringify([issuer, subject])).digest("hex").slice(0, 12);
 
-  const handle = `${OIDC_USERNAME_PREFIX}${stem}`;
-  for (const username of [handle, `${handle}-${suffix}`]) {
+  for (const username of [stem, `${stem}-${suffix}`]) {
     const [created] = await db.insert(users).values({
       oidcIssuer: issuer,
       oidcSubject: subject,
       username,
       displayName: profile.name?.trim().slice(0, 255) || null,
+      avatarUrl: new URL(OIDC_AVATAR_PATH, getPublicOrigin()).href,
       email: profile.email_verified === true && profile.email && profile.email.length <= 255 ? profile.email : null,
     }).onConflictDoNothing().returning({ id: users.id });
     if (created) return created.id;
