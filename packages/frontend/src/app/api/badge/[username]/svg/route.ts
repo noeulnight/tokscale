@@ -8,6 +8,7 @@ import {
 } from "@/lib/embed/renderProfileBadgeSvg";
 import { isValidGitHubUsername } from "@/lib/validation/username";
 import { usernameRedirectStatus } from "@/lib/db/previousUsernames";
+import { getConfiguredPublicOrigin } from "@/lib/seo/urls";
 
 export const revalidate = 60;
 
@@ -73,12 +74,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     if (data.user.username !== username) {
-      return new NextResponse(null, {
-        status: usernameRedirectStatus(username, data.user.username),
-        headers: {
-          Location: `/api/badge/${encodeURIComponent(data.user.username)}/svg${search}`,
-        },
-      });
+      const redirectUrl = new URL(
+        `/api/badge/${encodeURIComponent(data.user.username)}/svg${search}`,
+        getConfiguredPublicOrigin() ?? request.url,
+      );
+      return NextResponse.redirect(
+        redirectUrl,
+        usernameRedirectStatus(username, data.user.username),
+      );
     }
 
     const svg = renderProfileBadgeSvg(data, { metric, style, label, color, sort: sortBy, compact });

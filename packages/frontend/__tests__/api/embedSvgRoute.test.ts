@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getUserEmbedStats = vi.fn();
 const getUserEmbedContributions = vi.fn();
@@ -141,7 +141,10 @@ beforeEach(() => {
 });
 
 describe("GET /api/embed/[username]/svg", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("redirects mixed-case requests to the canonical embed path", async () => {
+    vi.stubEnv("APP_URL", undefined);
     getUserEmbedStats.mockResolvedValue(statsFor("OctoCat"));
 
     const response = await GET(
@@ -157,6 +160,23 @@ describe("GET /api/embed/[username]/svg", () => {
     );
     expect(getUserEmbedContributions).not.toHaveBeenCalled();
     expect(renderIsometric3DEmbedSvg).not.toHaveBeenCalled();
+  });
+
+  it("redirects a previous username through the configured public origin", async () => {
+    vi.stubEnv("APP_URL", "https://tokscale.example");
+    getUserEmbedStats.mockResolvedValue(statsFor("octocat"));
+
+    const response = await GET(
+      new NextRequest(
+        "https://0.0.0.0:3000/api/embed/oidc--octocat/svg?template=minimal&graph=1",
+      ),
+      { params: Promise.resolve({ username: "oidc--octocat" }) },
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://tokscale.example/api/embed/octocat/svg?template=minimal&graph=1",
+    );
   });
 
   it("renders the 3D embed when contributions are empty", async () => {
