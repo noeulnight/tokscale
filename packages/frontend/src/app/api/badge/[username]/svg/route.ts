@@ -50,7 +50,7 @@ interface RouteParams {
 export async function GET(request: NextRequest, { params }: RouteParams) {
   const startedAt = Date.now();
   const { username } = await params;
-  const { searchParams } = new URL(request.url);
+  const { search, searchParams } = request.nextUrl;
 
   const metric = parseMetric(searchParams);
   const style = parseStyle(searchParams);
@@ -73,12 +73,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     if (data.user.username !== username) {
-      const redirectUrl = new URL(request.url);
-      redirectUrl.pathname = `/api/badge/${encodeURIComponent(data.user.username)}/svg`;
-      return NextResponse.redirect(
-        redirectUrl,
-        usernameRedirectStatus(username, data.user.username),
-      );
+      return new NextResponse(null, {
+        status: usernameRedirectStatus(username, data.user.username),
+        headers: {
+          Location: `/api/badge/${encodeURIComponent(data.user.username)}/svg${search}`,
+        },
+      });
     }
 
     const svg = renderProfileBadgeSvg(data, { metric, style, label, color, sort: sortBy, compact });
