@@ -19,8 +19,25 @@ export function sizedAvatarUrl(avatarUrl: string, displayPx: number): string {
   }
 }
 
+function isStoredOidcAvatar(avatarUrl: string): boolean {
+  if (!avatarUrl.endsWith(OIDC_AVATAR_PATH)) return false;
+
+  try {
+    const url = new URL(avatarUrl);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.href === `${url.origin}${OIDC_AVATAR_PATH}`
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** An account's avatar at `displayPx`, with a provider-appropriate fallback. */
 export function avatarSrc(avatarUrl: string | null | undefined, username: string, displayPx: number): string {
+  // The OIDC default is stored as an absolute URL for share images. Serve the
+  // built-in asset locally in the browser so Next can optimize it on any host.
+  if (avatarUrl && isStoredOidcAvatar(avatarUrl)) return OIDC_AVATAR_PATH;
   if (avatarUrl) return sizedAvatarUrl(avatarUrl, displayPx);
   if (username.startsWith(OIDC_USERNAME_PREFIX)) return OIDC_AVATAR_PATH;
   return `https://github.com/${encodeURIComponent(username)}.png?size=${Math.round(displayPx * 2)}`;

@@ -30,4 +30,18 @@ describe("avatarSrc", () => {
   it("falls back to the account's GitHub picture at the same size", () => {
     expect(avatarSrc(null, "octo cat", 36)).toBe("https://github.com/octo%20cat.png?size=72");
   });
+
+  it("loads the stored OIDC default from the local image path", () => {
+    expect(avatarSrc("https://tokscale.example/apple-icon.png", "alice", 80)).toBe(
+      "/apple-icon.png",
+    );
+    expect(avatarSrc("http://localhost:3000/apple-icon.png", "alice", 32)).toBe(
+      "/apple-icon.png",
+    );
+  });
+
+  it("keeps other avatar URLs that reference a file with the same name", () => {
+    const avatar = "https://example.com/avatars/apple-icon.png";
+    expect(avatarSrc(avatar, "alice", 80)).toBe(avatar);
+  });
 });

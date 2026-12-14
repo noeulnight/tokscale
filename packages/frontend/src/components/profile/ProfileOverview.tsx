@@ -6,6 +6,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import styled, { css } from "styled-components";
 import { toast } from "react-toastify";
+import { avatarSrc } from "@/lib/avatar";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics/events";
 import { ProfileEmbedDialog } from "./ProfileEmbedDialog";
@@ -421,7 +422,7 @@ export function ProfileOverview({
     [user.createdAt, isMounted, timeZone],
   );
   const displayName = user.displayName || user.username;
-  const avatarUrl = user.avatarUrl || `https://github.com/${user.username}.png`;
+  const avatarUrl = avatarSrc(user.avatarUrl, user.username, 80);
 
   const handleShareClick = async () => {
     try {

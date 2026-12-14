@@ -6,6 +6,7 @@ import styled from "styled-components";
 import { CompactBadge, SecondaryButton } from "./RankingUI";
 import { getGroupMonogram } from "./presentation";
 import { Select } from "@/components/ui/Select";
+import { avatarSrc } from "@/lib/avatar";
 import { canManageGroupRole } from "@/lib/groups/roles";
 import type { GroupRole } from "@/lib/db/schema";
 
@@ -306,7 +307,14 @@ export function GroupManagement({ slug, userId, role, onChanged }: GroupManageme
               return <MemberRow key={member.userId}>
                 <MemberIdentity>
                   <MemberAvatar aria-hidden="true">
-                    {member.avatarUrl ? <Image src={member.avatarUrl} alt="" width={36} height={36} /> : getGroupMonogram(member.displayName || member.username)}
+                    {member.avatarUrl ? (
+                      <Image
+                        src={avatarSrc(member.avatarUrl, member.username, 36)}
+                        alt=""
+                        width={36}
+                        height={36}
+                      />
+                    ) : getGroupMonogram(member.displayName || member.username)}
                   </MemberAvatar>
                   <div>
                     <strong title={member.displayName || member.username}>{member.displayName || member.username}</strong>
