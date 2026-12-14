@@ -4,6 +4,7 @@ import { JetBrains_Mono, Figtree, Instrument_Serif } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { ToastContainer } from "react-toastify";
 import { WebAnalytics } from "@/components/analytics/WebAnalytics";
+import { isOidcEnabled } from "@/lib/auth/oidc";
 import { isPrerenderedDeployment } from "@/lib/prerender";
 import { Providers } from "@/lib/providers";
 import { getRootMetadata } from "@/lib/seo/rootMetadata";
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${figtree.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable}`}>
       <body className={figtree.className}>
         <NextTopLoader color="#3B82F6" showSpinner={false} />
-        <Providers>
+        <Providers oidcEnabled={isOidcEnabled()}>
           {children}
         </Providers>
         <ToastContainer position="top-right" />

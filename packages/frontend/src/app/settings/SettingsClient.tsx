@@ -26,6 +26,7 @@ interface User {
   displayNameCustom?: boolean;
   avatarUrl: string | null;
   email: string | null;
+  githubId?: number | null;
 }
 
 interface ApiToken {
@@ -777,7 +778,7 @@ export default function SettingsClient() {
         if (cancelled) return;
 
         if (!sessionData.user) {
-          router.push("/api/auth/github?returnTo=/settings");
+          router.push("/api/auth/login?returnTo=/settings");
           return;
         }
 
@@ -970,6 +971,7 @@ export default function SettingsClient() {
         displayNameCustom: data.user.displayNameCustom,
         avatarUrl: data.user.avatarUrl,
         email: data.user.email,
+        githubId: user?.githubId,
       });
       setDisplayNameInput((current) =>
         current === previousDisplayName
@@ -1017,12 +1019,15 @@ export default function SettingsClient() {
         displayNameCustom: data.user.displayNameCustom,
         avatarUrl: data.user.avatarUrl,
         email: data.user.email,
+        githubId: user?.githubId,
       });
       setDisplayNameInput(data.user.displayName ?? "");
       setDisplayNameMessage(
         data.user.displayNameCustom
           ? "Display name updated."
-          : 'Custom display name cleared. Click "Sync from GitHub" to restore your GitHub name.'
+          : user?.githubId === null
+            ? "Custom display name cleared."
+            : 'Custom display name cleared. Click "Sync from GitHub" to restore your GitHub name.'
       );
     } catch (error) {
       setDisplayNameError(
@@ -1109,13 +1114,13 @@ export default function SettingsClient() {
                 )}
               </div>
             </ProfileWrapper>
-            <SecondaryButton
+            {user.githubId !== null && <SecondaryButton
               type="button"
               onClick={handleSyncGitHubProfile}
               disabled={isSyncingProfile}
             >
               {isSyncingProfile ? "Syncing..." : "Sync from GitHub"}
-            </SecondaryButton>
+            </SecondaryButton>}
           </ProfileRow>
           {profileSyncMessage && (
             <SmallText
@@ -1193,10 +1198,10 @@ export default function SettingsClient() {
               </ErrorText>
             )}
           </ProfileDisplayNameForm>
-          <InfoBanner style={{ marginTop: 16 }}>
+          {user.githubId !== null && <InfoBanner style={{ marginTop: 16 }}>
             Username and avatar sync from GitHub. Custom display names stay
             preserved across logins and GitHub syncs until reset.
-          </InfoBanner>
+          </InfoBanner>}
         </Section>
 
         <Section

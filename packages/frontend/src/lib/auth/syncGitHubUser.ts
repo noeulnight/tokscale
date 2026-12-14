@@ -371,13 +371,17 @@ async function persistGitHubUserProfileAttempt(
     return null;
   }
   const observedHolder = observedRows.find((row) => row.githubId !== input.githubId);
+  const holderGithubId = observedHolder?.githubId;
+  if (observedHolder && holderGithubId == null) {
+    throw new GitHubUsernameConflictError();
+  }
 
   let releasedProfile: PublicGitHubProfile | null = null;
   if (observedHolder || retry) {
     // A delayed OAuth/refresh result is not evidence of current ownership.
     const [claimant, holder] = await Promise.all([
       fetchGitHubProfileById(input.githubId, fetchImpl),
-      observedHolder && fetchGitHubProfileById(observedHolder.githubId, fetchImpl),
+      holderGithubId == null ? null : fetchGitHubProfileById(holderGithubId, fetchImpl),
     ]);
     if (
       claimant.status !== "ok" ||
@@ -484,7 +488,7 @@ async function persistGitHubUserProfileAttempt(
 
         const fallbackUsername = await buildReleasedFallbackUsername(
           tx,
-          conflict.githubId,
+          releasedProfile.id,
         );
         await tx
           .update(users)

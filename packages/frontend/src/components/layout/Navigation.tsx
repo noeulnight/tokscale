@@ -8,6 +8,7 @@ import styled, { css, keyframes } from "styled-components";
 import { GearIcon, PersonIcon, SignOutIcon } from "@/components/ui/Icons";
 import { trackEvent } from "@/lib/analytics/events";
 import { avatarSrc } from "@/lib/avatar";
+import { useOidcEnabled } from "@/lib/providers";
 
 interface User {
   id: string;
@@ -496,6 +497,8 @@ function UserMenu({ user }: { user: User }) {
 }
 
 export function Navigation() {
+  const oidcEnabled = useOidcEnabled();
+  const signInPath = oidcEnabled ? "/api/auth/login" : "/api/auth/github";
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -561,10 +564,10 @@ export function Navigation() {
               <UserMenu user={user} />
             ) : (
               <SignInLink
-                href="/api/auth/github"
+                href={signInPath}
                 onClick={() => trackEvent("sign_in_clicked", { location: "desktop_nav" })}
               >
-                <GitHubMark />
+                {!oidcEnabled && <GitHubMark />}
                 Sign in
               </SignInLink>
             )}
@@ -625,11 +628,11 @@ export function Navigation() {
             </>
           ) : (
             <MobileSignIn
-              href="/api/auth/github"
+              href={signInPath}
               onClick={() => trackEvent("sign_in_clicked", { location: "mobile_nav" })}
             >
-              <GitHubMark size={18} />
-              Sign in with GitHub
+              {!oidcEnabled && <GitHubMark size={18} />}
+              {oidcEnabled ? "Sign in" : "Sign in with GitHub"}
             </MobileSignIn>
           )}
         </MobileAuth>

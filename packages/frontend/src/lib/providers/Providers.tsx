@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { createGlobalStyle } from "styled-components";
 import reset from "styled-reset";
 import { StyledComponentsRegistry } from "./StyledComponentsRegistry";
@@ -52,11 +52,19 @@ const GlobalStyle = createGlobalStyle`
   }
 `;
 
-export function Providers({ children }: { children: React.ReactNode }) {
+const OidcEnabledContext = createContext(false);
+
+export function useOidcEnabled() {
+  return useContext(OidcEnabledContext);
+}
+
+export function Providers({ children, oidcEnabled }: { children: React.ReactNode; oidcEnabled?: boolean }) {
   return (
     <StyledComponentsRegistry>
       <GlobalStyle />
-      {children}
+      <OidcEnabledContext.Provider value={oidcEnabled ?? false}>
+        {children}
+      </OidcEnabledContext.Provider>
     </StyledComponentsRegistry>
   );
 }

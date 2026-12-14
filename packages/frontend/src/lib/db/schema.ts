@@ -29,7 +29,9 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    githubId: integer("github_id").notNull().unique(),
+    githubId: integer("github_id").unique(),
+    oidcIssuer: text("oidc_issuer"),
+    oidcSubject: text("oidc_subject"),
     username: varchar("username", { length: 39 }).notNull().unique(),
     displayName: varchar("display_name", { length: 255 }),
     /**
@@ -79,6 +81,11 @@ export const users = pgTable(
       usernameLowerExpression(table.username)
     ),
     index("idx_users_github_id").on(table.githubId),
+    unique("users_oidc_identity_unique").on(table.oidcIssuer, table.oidcSubject),
+    check("users_login_identity_check", sql`
+      (${table.oidcIssuer} IS NULL AND ${table.oidcSubject} IS NULL AND ${table.githubId} IS NOT NULL)
+      OR (${table.oidcIssuer} IS NOT NULL AND ${table.oidcSubject} IS NOT NULL AND ${table.githubId} IS NULL)
+    `),
   ]
 );
 

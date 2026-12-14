@@ -1,2 +1,2 @@
 export { StyledComponentsRegistry } from "./StyledComponentsRegistry";
-export { Providers } from "./Providers";
+export { Providers, useOidcEnabled } from "./Providers";

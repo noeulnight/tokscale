@@ -33,6 +33,7 @@
     "next": "16.4.3",
     "nextjs-toploader": "^3.9.17",
     "obelisk.js": "^1.2.2",
+    "openid-client": "^6.9.1",
     "postgres": "^3.4.7",
     "react": "19.2.9",
     "react-dom": "19.2.9",

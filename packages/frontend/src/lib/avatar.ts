@@ -1,3 +1,5 @@
+import { OIDC_USERNAME_PREFIX } from "@/lib/validation/username";
+
 const GITHUB_AVATAR_HOST = "avatars.githubusercontent.com";
 
 /**
@@ -16,8 +18,9 @@ export function sizedAvatarUrl(avatarUrl: string, displayPx: number): string {
   }
 }
 
-/** An account's avatar at `displayPx`; without a stored one, its current GitHub picture. */
+/** An account's avatar at `displayPx`, with a provider-appropriate fallback. */
 export function avatarSrc(avatarUrl: string | null | undefined, username: string, displayPx: number): string {
   if (avatarUrl) return sizedAvatarUrl(avatarUrl, displayPx);
+  if (username.startsWith(OIDC_USERNAME_PREFIX)) return "/apple-icon.png";
   return `https://github.com/${encodeURIComponent(username)}.png?size=${Math.round(displayPx * 2)}`;
 }

@@ -163,7 +163,7 @@ export default function JoinGroupClient({ token }: { token: string }) {
 
       if (response.status === 401) {
         trackEvent("sign_in_clicked", { location: "join_group" });
-        window.location.href = `/api/auth/github?returnTo=/groups/join/${token}`;
+        window.location.href = `/api/auth/login?returnTo=/groups/join/${token}`;
         return;
       }
 

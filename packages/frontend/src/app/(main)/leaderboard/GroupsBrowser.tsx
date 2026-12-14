@@ -378,7 +378,7 @@ export default function GroupsBrowser({
 
   // Send unauthenticated users back to /leaderboard?view=groups so they land
   // on the groups view after sign-in (was /groups before the consolidation).
-  const signInHref = "/api/auth/github?returnTo=/leaderboard?view=groups";
+  const signInHref = "/api/auth/login?returnTo=/leaderboard?view=groups";
   const directoryCount = activePagination.total;
 
   return (

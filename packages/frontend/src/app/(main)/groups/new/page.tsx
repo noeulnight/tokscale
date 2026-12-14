@@ -8,7 +8,7 @@ export default async function NewGroupPage() {
   const session = await getSession();
 
   if (!session) {
-    redirect("/api/auth/github?returnTo=/groups/new");
+    redirect("/api/auth/login?returnTo=/groups/new");
   }
 
   return (
