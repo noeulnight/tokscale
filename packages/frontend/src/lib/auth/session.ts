@@ -13,6 +13,7 @@ export interface SessionUser {
   displayName: string | null;
   displayNameCustom?: boolean;
   avatarUrl: string | null;
+  linkedGithubLogin?: string | null;
   /**
    * GitHub's immutable numeric account id, used for admin gating — usernames
    * can be renamed and released, so they are not a safe identity to authorize
@@ -65,6 +66,7 @@ export async function getSession(): Promise<SessionUser | null> {
       ? { displayNameCustom: user.displayNameCustom }
       : {}),
     avatarUrl: user.avatarUrl,
+    linkedGithubLogin: user.linkedGithubLogin,
     githubId: user.githubId,
   };
 }

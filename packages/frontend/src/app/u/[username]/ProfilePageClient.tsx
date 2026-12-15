@@ -63,6 +63,7 @@ export interface ProfileData {
     username: string;
     displayName: string | null;
     avatarUrl: string | null;
+    githubLogin?: string | null;
     createdAt: string;
     rank: number | null;
     rankDateRange?: { start: string; end: string } | null;
@@ -268,6 +269,7 @@ export default function ProfilePageClient({
       username: data.user.username,
       displayName: data.user.displayName,
       avatarUrl: data.user.avatarUrl,
+      githubLogin: data.user.githubLogin,
       createdAt: data.user.createdAt,
       rank: data.user.rank,
       rankDateRange: data.user.rankDateRange,

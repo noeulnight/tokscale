@@ -535,21 +535,23 @@ export function ProfileOverview({
             />
             Share
           </SecondaryAction>
-          <GhostAction
-            href={`https://github.com/${user.username}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`View ${user.username}'s GitHub profile (opens in new tab)`}
-          >
-            <Image
-              src="/icons/icon-github.svg"
-              alt=""
-              width={16}
-              height={16}
-              aria-hidden="true"
-            />
-            GitHub
-          </GhostAction>
+          {user.githubLogin && (
+            <GhostAction
+              href={`https://github.com/${encodeURIComponent(user.githubLogin)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View ${user.githubLogin}'s GitHub profile (opens in new tab)`}
+            >
+              <Image
+                src="/icons/icon-github.svg"
+                alt=""
+                width={16}
+                height={16}
+                aria-hidden="true"
+              />
+              GitHub
+            </GhostAction>
+          )}
         </Actions>
       </OverviewHeader>
 

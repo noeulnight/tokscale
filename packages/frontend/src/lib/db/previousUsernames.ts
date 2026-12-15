@@ -74,6 +74,7 @@ export async function resolvePublicUsernameOwner(
   const fields = {
     id: usersTable.id,
     githubId: usersTable.githubId,
+    linkedGithubLogin: usersTable.linkedGithubLogin,
     username: usersTable.username,
     displayName: usersTable.displayName,
     avatarUrl: usersTable.avatarUrl,

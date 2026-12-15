@@ -4,6 +4,7 @@ export interface ProfileUser {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
+  githubLogin?: string | null;
   rank: number | null;
   rankDateRange?: ReportDateRange | null;
   createdAt?: string | null;

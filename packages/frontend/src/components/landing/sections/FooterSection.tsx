@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import styled, { css } from "styled-components";
-import { TOKSCALE_DISCORD_URL, TOKSCALE_X_URL } from "@/lib/community";
+import { TOKSCALE_FORK_URL } from "@/lib/community";
 
 export function FooterSection() {
   return (
@@ -10,33 +10,11 @@ export function FooterSection() {
       <FooterInner>
         <FooterNav aria-label="Footer links">
           <FooterLink
-            href="https://github.com/junhoyeo/tokscale"
+            href={TOKSCALE_FORK_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
             GitHub
-          </FooterLink>
-          <FooterLink
-            href={TOKSCALE_DISCORD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Discord
-          </FooterLink>
-          <FooterLink
-            href={TOKSCALE_X_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Tokscale on X"
-          >
-            X
-          </FooterLink>
-          <FooterLink
-            href="https://github.com/sponsors/junhoyeo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Sponsor Tokscale
           </FooterLink>
         </FooterNav>
         {/* Ad networks check that the site root links its privacy policy. */}

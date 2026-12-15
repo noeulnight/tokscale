@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import styled from 'styled-components';
-import { TOKSCALE_DISCORD_URL, TOKSCALE_X_URL } from '@/lib/community';
+import { TOKSCALE_FORK_URL } from '@/lib/community';
 
 const Container = styled.div`
   width: 100%;
@@ -83,7 +83,7 @@ const LogoImage = styled(Image)`
   object-fit: contain;
 `;
 
-const LogoLink = styled.a`
+const LogoLink = styled(Link)`
   display: block;
   opacity: 1;
   transition: opacity 0.2s ease-in-out;
@@ -222,10 +222,6 @@ const LegalLinks = styled.nav`
   }
 `;
 
-const CommunityLinks = styled(LegalLinks)`
-  margin-top: 4px;
-`;
-
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
@@ -242,11 +238,7 @@ export function Footer() {
             />
           </LogoContainer>
 
-          <LogoLink 
-            href="https://tokscale.ai" 
-            target="_blank" 
-            rel="noopener noreferrer"
-          >
+          <LogoLink href="/">
             <LogoSvg
               src="/assets/footer-logo.svg"
               alt="Tokscale"
@@ -262,25 +254,12 @@ export function Footer() {
               © <time dateTime={String(currentYear)} suppressHydrationWarning>{currentYear}</time> Tokscale. All rights reserved.
             </CopyrightText>
             <GitHubLink
-              href="https://github.com/junhoyeo/tokscale"
+              href={TOKSCALE_FORK_URL}
               target="_blank"
               rel="noopener noreferrer"
             >
-              github.com/junhoyeo/tokscale
+              github.com/noeulnight/tokscale
             </GitHubLink>
-            <CommunityLinks aria-label="Community">
-              <a href={TOKSCALE_DISCORD_URL} target="_blank" rel="noopener noreferrer">
-                Discord
-              </a>
-              <a
-                href={TOKSCALE_X_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Tokscale on X"
-              >
-                X
-              </a>
-            </CommunityLinks>
             <LegalLinks aria-label="Legal">
               <Link href="/privacy">Privacy</Link>
               <Link href="/terms">Terms</Link>

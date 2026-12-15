@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import styled from "styled-components";
-import { TOKSCALE_DISCORD_URL, TOKSCALE_X_URL } from "@/lib/community";
+import { TOKSCALE_FORK_URL } from "@/lib/community";
 
 export function ServiceFooter() {
   return (
@@ -13,22 +13,11 @@ export function ServiceFooter() {
           <Link href="/leaderboard">Leaderboard</Link>
           <Link href="/leaderboard?view=groups">Groups</Link>
           <a
-            href="https://github.com/junhoyeo/tokscale"
+            href={TOKSCALE_FORK_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
             Source
-          </a>
-          <a href={TOKSCALE_DISCORD_URL} target="_blank" rel="noopener noreferrer">
-            Discord
-          </a>
-          <a
-            href={TOKSCALE_X_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Tokscale on X"
-          >
-            X
           </a>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

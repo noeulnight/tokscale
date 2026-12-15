@@ -7,3 +7,4 @@ export const TOKSCALE_X_URL = "https://x.com/Tokscale";
 export const TOKSCALE_X_HANDLE = "@Tokscale";
 export const TOKSCALE_INSTAGRAM_URL = "https://www.instagram.com/tokscaleai/";
 export const TOKSCALE_INSTAGRAM_HANDLE = "@tokscaleai";
+export const TOKSCALE_FORK_URL = "https://github.com/noeulnight/tokscale";

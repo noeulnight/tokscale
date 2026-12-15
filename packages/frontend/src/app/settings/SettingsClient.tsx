@@ -16,7 +16,7 @@ import { formatNumber, formatCurrency } from "@/lib/utils";
 import { formatRelativeTime } from "@/lib/format";
 import { useSettings } from "@/lib/useSettings";
 import { COMMON_TIMEZONE_GROUPS, getBrowserTimeZone } from "@/lib/timezone";
-import { avatarSrc } from "@/lib/avatar";
+import { avatarSrc, MAX_AVATAR_BYTES, uploadedAvatarKey } from "@/lib/avatar";
 import { HiddenUsageSection } from "./HiddenUsageSection";
 
 interface User {
@@ -27,6 +27,7 @@ interface User {
   avatarUrl: string | null;
   email: string | null;
   githubId?: number | null;
+  linkedGithubLogin?: string | null;
 }
 
 interface ApiToken {
@@ -304,6 +305,19 @@ const IconWrapper = styled.div`
 
 const ProfileDisplayNameForm = styled.form`
   margin-top: 20px;
+`;
+
+const ProfileControl = styled.div`
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+`;
+
+const ProfileControlActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 `;
 
 const DeviceEditRow = styled.div<{ $columns?: 2 | 3 }>`
@@ -740,7 +754,25 @@ async function fetchDevices(username: string): Promise<SettingsDevice[]> {
 // Main component
 // ============================================================================
 
-export default function SettingsClient() {
+interface SettingsClientProps {
+  avatarUploadEnabled?: boolean;
+  githubLinkEnabled?: boolean;
+  githubLinkResult?: string;
+}
+
+function githubLinkMessage(result?: string): string | null {
+  switch (result) {
+    case "linked": return "GitHub account linked.";
+    case "conflict": return "This GitHub account is already linked to another profile.";
+    case "failed": return "Could not link GitHub. Try again from this settings page.";
+    case "unavailable": return "GitHub linking is unavailable.";
+    default: return null;
+  }
+}
+
+export default function SettingsClient({
+  avatarUploadEnabled, githubLinkEnabled, githubLinkResult,
+}: SettingsClientProps = {}) {
   const { push } = useRouter();
   const { timezone, setTimezone, mounted } = useSettings();
   // Use the server-safe UTC label for the first render. The browser's zone can
@@ -767,6 +799,11 @@ export default function SettingsClient() {
   const [isSavingDisplayName, setIsSavingDisplayName] = useState(false);
   const [displayNameMessage, setDisplayNameMessage] = useState<string | null>(null);
   const [displayNameError, setDisplayNameError] = useState<string | null>(null);
+  const [isSavingAvatar, setIsSavingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [isUnlinkingGitHub, setIsUnlinkingGitHub] = useState(false);
+  const [githubNotice, setGithubNotice] = useState(() => githubLinkMessage(githubLinkResult));
+  const [hasGithubError, setHasGithubError] = useState(githubLinkResult != null && githubLinkResult !== "linked");
 
   useEffect(() => {
     let cancelled = false;
@@ -972,6 +1009,7 @@ export default function SettingsClient() {
         avatarUrl: data.user.avatarUrl,
         email: data.user.email,
         githubId: user?.githubId,
+        linkedGithubLogin: user?.linkedGithubLogin,
       });
       setDisplayNameInput((current) =>
         current === previousDisplayName
@@ -1012,15 +1050,11 @@ export default function SettingsClient() {
         throw new Error(data.error || "Failed to update display name");
       }
 
-      setUser({
-        id: data.user.id,
-        username: data.user.username,
+      setUser((current) => current && ({
+        ...current,
         displayName: data.user.displayName,
         displayNameCustom: data.user.displayNameCustom,
-        avatarUrl: data.user.avatarUrl,
-        email: data.user.email,
-        githubId: user?.githubId,
-      });
+      }));
       setDisplayNameInput(data.user.displayName ?? "");
       setDisplayNameMessage(
         data.user.displayNameCustom
@@ -1055,6 +1089,48 @@ export default function SettingsClient() {
     await submitDisplayNameUpdate(null);
   };
 
+  const updateAvatar = async (file: File | null) => {
+    setAvatarError(null);
+    if (file && file.size > MAX_AVATAR_BYTES) {
+      setAvatarError("Choose an image under 2 MB.");
+      return;
+    }
+    setIsSavingAvatar(true);
+    try {
+      const response = await fetch("/api/settings/avatar", {
+        method: file ? "PUT" : "DELETE",
+        body: file,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update your photo");
+      setUser((current) => current && ({ ...current, avatarUrl: data.avatarUrl }));
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : "Could not update your photo");
+    } finally {
+      setIsSavingAvatar(false);
+    }
+  };
+
+  const unlinkGitHub = async () => {
+    setIsUnlinkingGitHub(true);
+    setGithubNotice(null);
+    setHasGithubError(false);
+    try {
+      const response = await fetch("/api/settings/github", { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Could not unlink GitHub");
+      }
+      setUser((current) => current && ({ ...current, linkedGithubLogin: null }));
+      setGithubNotice("GitHub account unlinked.");
+    } catch (error) {
+      setGithubNotice(error instanceof Error ? error.message : "Could not unlink GitHub");
+      setHasGithubError(true);
+    } finally {
+      setIsUnlinkingGitHub(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <PageWrapper>
@@ -1076,6 +1152,7 @@ export default function SettingsClient() {
   const hasDisplayNameChanges =
     trimmedDisplayNameInput !== (user.displayName ?? "") ||
     nextDisplayNameCustom !== Boolean(user.displayNameCustom);
+  const hasUploadedAvatar = Boolean(uploadedAvatarKey(user.avatarUrl));
 
   return (
     <PageWrapper>
@@ -1117,11 +1194,66 @@ export default function SettingsClient() {
             {user.githubId !== null && <SecondaryButton
               type="button"
               onClick={handleSyncGitHubProfile}
-              disabled={isSyncingProfile}
+              disabled={isSyncingProfile || isSavingAvatar}
             >
               {isSyncingProfile ? "Syncing..." : "Sync from GitHub"}
             </SecondaryButton>}
           </ProfileRow>
+          {(avatarUploadEnabled || hasUploadedAvatar) && (
+            <ProfileControl>
+              {avatarUploadEnabled && <FieldLabel htmlFor="profile-photo">Profile photo</FieldLabel>}
+              <ProfileControlActions>
+                {avatarUploadEnabled && (
+                  <TextInput
+                    id="profile-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-describedby="profile-photo-hint"
+                    disabled={isSavingAvatar || isSyncingProfile}
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (file) void updateAvatar(file);
+                    }}
+                  />
+                )}
+                {hasUploadedAvatar && (
+                  <SecondaryButton type="button" disabled={isSavingAvatar || isSyncingProfile} onClick={() => void updateAvatar(null)}>
+                    Remove photo
+                  </SecondaryButton>
+                )}
+              </ProfileControlActions>
+              {avatarUploadEnabled && <SmallText id="profile-photo-hint">Public photo. JPEG, PNG, or WebP up to 2 MB.</SmallText>}
+              {isSavingAvatar && <SmallText role="status">Updating photo…</SmallText>}
+              {avatarError && <ErrorText role="alert">{avatarError}</ErrorText>}
+            </ProfileControl>
+          )}
+          {user.githubId === null && (githubLinkEnabled || user.linkedGithubLogin || githubNotice) && (
+            <ProfileControl>
+              <SmallText>Linked GitHub account</SmallText>
+              <ProfileControlActions>
+                {user.linkedGithubLogin && (
+                  <a href={`https://github.com/${encodeURIComponent(user.linkedGithubLogin)}`} target="_blank" rel="noopener noreferrer">
+                    @{user.linkedGithubLogin}
+                  </a>
+                )}
+                {githubLinkEnabled && !user.linkedGithubLogin && (
+                  <form method="post" action="/api/settings/github">
+                    <SecondaryButton type="submit" disabled={isUnlinkingGitHub}>Link GitHub account</SecondaryButton>
+                  </form>
+                )}
+                {user.linkedGithubLogin && (
+                  <SecondaryButton type="button" onClick={() => void unlinkGitHub()} disabled={isUnlinkingGitHub}>
+                    Unlink GitHub
+                  </SecondaryButton>
+                )}
+              </ProfileControlActions>
+              {githubLinkEnabled && !user.linkedGithubLogin && <SmallText>The linked account appears on your public profile.</SmallText>}
+              {githubNotice && (hasGithubError
+                ? <ErrorText role="alert">{githubNotice}</ErrorText>
+                : <SmallText role="status">{githubNotice}</SmallText>)}
+            </ProfileControl>
+          )}
           {profileSyncMessage && (
             <SmallText
               role="status"
@@ -1199,7 +1331,7 @@ export default function SettingsClient() {
             )}
           </ProfileDisplayNameForm>
           {user.githubId !== null && <InfoBanner style={{ marginTop: 16 }}>
-            Username and avatar sync from GitHub. Custom display names stay
+            Username and default avatar sync from GitHub. Custom display names stay
             preserved across logins and GitHub syncs until reset.
           </InfoBanner>}
         </Section>

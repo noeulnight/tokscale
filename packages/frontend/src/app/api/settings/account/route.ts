@@ -1,6 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { deleteUploadedAvatar } from "@/lib/avatarStorage";
 import { clearSession } from "@/lib/auth/session";
 import { getSessionFromRequest } from "@/lib/auth/requestSession";
 import { db, users } from "@/lib/db";
@@ -58,7 +59,7 @@ export async function DELETE(request: Request) {
       const deleted = await tx
         .delete(users)
         .where(eq(users.id, session.id))
-        .returning({ id: users.id });
+        .returning({ id: users.id, avatarUrl: users.avatarUrl });
       if (deleted.length > 0) await advanceExploreCacheRevision(tx);
       return deleted;
     });
@@ -66,6 +67,7 @@ export async function DELETE(request: Request) {
     if (deletedRows.length === 0) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+    await deleteUploadedAvatar(session.id, deletedRows[0].avatarUrl);
 
     // Clear the session cookie so the browser doesn't hold a stale token.
     // The DB session row is already gone via cascade, but the cookie

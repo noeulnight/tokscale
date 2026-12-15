@@ -1,5 +1,6 @@
 import { eq, or } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { uploadedAvatarKey } from "@/lib/avatar";
 import { db, userPreviousUsernames, users } from "@/lib/db";
 import {
   normalizeUsernameCacheKey,
@@ -61,6 +62,12 @@ export interface StaleCheckUser {
 }
 
 type FetchLike = typeof fetch;
+
+function syncAvatar(currentUrl: string | null | undefined, githubUrl: string) {
+  return currentUrl && uploadedAvatarKey(currentUrl)
+    ? { avatarUrl: currentUrl, providerAvatarUrl: githubUrl }
+    : { avatarUrl: githubUrl };
+}
 
 export function isSyntheticReleasedUsername(username: string): boolean {
   return /^__released_\d+(?:-[a-z0-9]+)?$/.test(username);
@@ -437,6 +444,7 @@ async function persistGitHubUserProfileAttempt(
       userId: string;
       displayNameCustom: boolean;
       profile: PublicGitHubProfile;
+      avatar: ReturnType<typeof syncAvatar>;
     } | null = null;
 
     if (observedHolder && releasedProfile) {
@@ -445,6 +453,7 @@ async function persistGitHubUserProfileAttempt(
       const conflictDisplayNameCustom = Boolean(
         lockedConflict?.displayNameCustom,
       );
+      const conflictAvatar = syncAvatar(lockedConflict?.avatarUrl, releasedProfile.avatar_url);
       invalidatedUsernames.add(conflict.username);
       invalidatedUserIds.add(conflict.id);
       publicProfileChanged = true;
@@ -463,7 +472,7 @@ async function persistGitHubUserProfileAttempt(
             ...(conflictDisplayNameCustom
               ? {}
               : { displayName: releasedProfile.name }),
-            avatarUrl: releasedProfile.avatar_url,
+            ...conflictAvatar,
             updatedAt: now,
           })
           .where(eq(users.id, conflict.id));
@@ -483,6 +492,7 @@ async function persistGitHubUserProfileAttempt(
             userId: conflict.id,
             displayNameCustom: conflictDisplayNameCustom,
             profile: releasedProfile,
+            avatar: conflictAvatar,
           };
         }
 
@@ -525,11 +535,12 @@ async function persistGitHubUserProfileAttempt(
         : input.displayName;
       const nextEmail =
         input.email !== undefined ? input.email : existingUser.email;
+      const avatar = syncAvatar(existingUser.avatarUrl, input.avatarUrl);
 
       if (
         existingUser.username !== input.login ||
         existingUser.displayName !== nextDisplayName ||
-        existingUser.avatarUrl !== input.avatarUrl
+        existingUser.avatarUrl !== avatar.avatarUrl
       ) {
         publicProfileChanged = true;
         invalidatedUserIds.add(existingUser.id);
@@ -542,7 +553,7 @@ async function persistGitHubUserProfileAttempt(
         .set({
           username: input.login,
           displayName: nextDisplayName,
-          avatarUrl: input.avatarUrl,
+          ...avatar,
           ...(input.email !== undefined ? { email: input.email } : {}),
           updatedAt: now,
         })
@@ -583,7 +594,7 @@ async function persistGitHubUserProfileAttempt(
         username: input.login,
         displayName: nextDisplayName,
         displayNameCustom: existingDisplayNameCustom,
-        avatarUrl: input.avatarUrl,
+        avatarUrl: avatar.avatarUrl,
         email: nextEmail,
       };
     } else {
@@ -622,7 +633,7 @@ async function persistGitHubUserProfileAttempt(
           ...(pendingSwap.displayNameCustom
             ? {}
             : { displayName: pendingSwap.profile.name }),
-          avatarUrl: pendingSwap.profile.avatar_url,
+          ...pendingSwap.avatar,
           updatedAt: now,
         })
         .where(eq(users.id, pendingSwap.userId));

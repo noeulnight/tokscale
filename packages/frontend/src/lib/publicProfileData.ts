@@ -883,6 +883,7 @@ async function getPublicProfileData(
       username: user.username,
       displayName: user.displayName,
       avatarUrl: user.avatarUrl,
+      githubLogin: user.linkedGithubLogin ?? (user.githubId != null ? user.username : null),
       createdAt: new Date(user.createdAt).toISOString(),
       rank,
       rankDateRange: rankingRange,
@@ -992,7 +993,17 @@ export async function loadPublicProfileForPage(
     } catch {
       // `after` throws outside a Next.js request scope (e.g. unit tests).
     }
-    return { data, kind: "data" };
+    return {
+      kind: "data",
+      data: {
+        ...data,
+        user: {
+          ...data.user,
+          avatarUrl: user.avatarUrl,
+          githubLogin: user.linkedGithubLogin ?? (user.githubId != null ? user.username : null),
+        },
+      },
+    };
   } catch (error) {
     if (error instanceof AmbiguousUsernameError) {
       return { kind: "error", status: 409 };

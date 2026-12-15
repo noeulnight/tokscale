@@ -30,6 +30,8 @@ export const users = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     githubId: integer("github_id").unique(),
+    linkedGithubId: bigint("linked_github_id", { mode: "number" }).unique(),
+    linkedGithubLogin: varchar("linked_github_login", { length: 39 }),
     oidcIssuer: text("oidc_issuer"),
     oidcSubject: text("oidc_subject"),
     username: varchar("username", { length: 39 }).notNull().unique(),
@@ -42,6 +44,7 @@ export const users = pgTable(
      */
     displayNameCustom: boolean("display_name_custom").notNull().default(false),
     avatarUrl: text("avatar_url"),
+    providerAvatarUrl: text("provider_avatar_url"),
     email: varchar("email", { length: 255 }),
     /**
      * Excludes the user from leaderboard rankings AND from the leaderboard's
@@ -85,6 +88,10 @@ export const users = pgTable(
     check("users_login_identity_check", sql`
       (${table.oidcIssuer} IS NULL AND ${table.oidcSubject} IS NULL AND ${table.githubId} IS NOT NULL)
       OR (${table.oidcIssuer} IS NOT NULL AND ${table.oidcSubject} IS NOT NULL AND ${table.githubId} IS NULL)
+    `),
+    check("users_linked_github_identity_check", sql`
+      (${table.linkedGithubId} IS NULL AND ${table.linkedGithubLogin} IS NULL)
+      OR (${table.oidcSubject} IS NOT NULL AND ${table.linkedGithubId} IS NOT NULL AND ${table.linkedGithubLogin} IS NOT NULL)
     `),
   ]
 );

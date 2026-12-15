@@ -6,6 +6,8 @@ import {
   getGitHubUserEmail,
 } from "@/lib/auth/github";
 import { sanitizeAuthReturnTo } from "@/lib/auth/returnTo";
+import { finishGitHubLink, githubLinkStateSchema, githubSettingsUrl } from "@/lib/auth/githubLink";
+import { isOidcEnabled } from "@/lib/auth/oidc";
 import { createSession, setSessionCookie } from "@/lib/auth/session";
 import {
   rewriteReturnToForRenamedUser,
@@ -21,6 +23,29 @@ export async function GET(request: Request) {
   const error = searchParams.get("error");
 
   const baseUrl = getPublicOrigin();
+  const cookieStore = await cookies();
+  const storedStateRaw = cookieStore.get("oauth_state")?.value;
+  let storedState: { state?: string; returnTo?: string; linkUserId?: string } | null = null;
+  if (storedStateRaw) {
+    try {
+      storedState = JSON.parse(storedStateRaw);
+    } catch {
+      return NextResponse.redirect(`${baseUrl}/?error=invalid_state`);
+    }
+  }
+
+  if (storedState?.linkUserId !== undefined) {
+    cookieStore.delete("oauth_state");
+    const flow = githubLinkStateSchema.safeParse(storedState);
+    const status = !error && code && flow.success && flow.data.state === state
+      ? await finishGitHubLink(flow.data, code)
+      : "failed";
+    return NextResponse.redirect(githubSettingsUrl(status));
+  }
+
+  if (isOidcEnabled()) {
+    return NextResponse.redirect(new URL("/api/auth/login", baseUrl));
+  }
 
   // Handle OAuth errors
   if (error) {
@@ -33,17 +58,7 @@ export async function GET(request: Request) {
   }
 
   // Validate CSRF state
-  const cookieStore = await cookies();
-  const storedStateRaw = cookieStore.get("oauth_state")?.value;
-
-  if (!storedStateRaw) {
-    return NextResponse.redirect(`${baseUrl}/?error=invalid_state`);
-  }
-
-  let storedState: { state: string; returnTo: string };
-  try {
-    storedState = JSON.parse(storedStateRaw);
-  } catch {
+  if (!storedState) {
     return NextResponse.redirect(`${baseUrl}/?error=invalid_state`);
   }
 

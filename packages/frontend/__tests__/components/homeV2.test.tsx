@@ -21,11 +21,10 @@ import {
   compactCost,
 } from "../../src/components/home/format";
 import { NAV_ITEMS, isNavItemActive } from "../../src/components/layout/Navigation";
-import { PublicFooter, SPONSOR_URL } from "../../src/components/layout/PublicFooter";
+import { PublicFooter } from "../../src/components/layout/PublicFooter";
 import { embedImageUrl, embedMarkdown, EMBED_SHOWCASE_TEMPLATES } from "../../src/app/(main)/tracker/EmbedShowcase";
 import { EMBED_TEMPLATES } from "../../src/lib/embed/embedShared";
 import { fixtureSnapshot } from "../../src/lib/explore/fixtures";
-import { TOKSCALE_DISCORD_URL, TOKSCALE_X_URL } from "../../src/lib/community";
 import { titleCase } from "../../src/lib/text/titleCase";
 
 describe("home format helpers", () => {
@@ -126,12 +125,8 @@ describe("navigation", () => {
 });
 
 describe("public footer", () => {
-  it("links community, sponsor, and legal pages", () => {
+  it("links legal pages", () => {
     const markup = renderToStaticMarkup(<PublicFooter />);
-    for (const href of [TOKSCALE_DISCORD_URL, TOKSCALE_X_URL, SPONSOR_URL, "https://github.com/junhoyeo/tokscale"]) {
-      const anchor = markup.match(new RegExp(`<a[^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`))?.[0];
-      expect(anchor, href).toContain('rel="noopener noreferrer"');
-    }
     for (const path of ["/privacy", "/terms", "/contact"]) {
       expect(markup).toContain(`href="${path}"`);
     }
