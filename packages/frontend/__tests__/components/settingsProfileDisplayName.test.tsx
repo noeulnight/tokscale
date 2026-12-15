@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -14,7 +15,7 @@ const mockPush = vi.fn();
 const mockRouter = { push: mockPush };
 
 vi.mock("nextjs-toploader/app", () => ({
-  useRouter: () => mockRouter,
+  useRouter: () => ({ ...mockRouter }),
 }));
 
 vi.mock("@/components/layout/Navigation", () => ({
@@ -130,6 +131,38 @@ function mockSettingsFetch(options: {
 }
 
 describe("SettingsClient profile display name editor", () => {
+  it("keeps a nickname draft while the page re-renders", async () => {
+    const fetchMock = mockSettingsFetch();
+    const fetchSettings = fetchMock.getMockImplementation()!;
+    let sessionReads = 0;
+    let releaseSessionReads!: () => void;
+    const delayedSessionReads = new Promise<void>((resolve) => {
+      releaseSessionReads = resolve;
+    });
+    let released = false;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (input === "/api/auth/session" && ++sessionReads > 1) {
+        // Hold repeated reads until typing has started, then stop the old
+        // request loop so the test can observe the input after the response.
+        if (released) return new Promise<Response>(() => {});
+        await delayedSessionReads;
+      }
+      return fetchSettings(input, init);
+    });
+
+    render(<SettingsClient />);
+
+    const input = (await screen.findByLabelText("Display name")) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "새 닉네임" } });
+    await act(async () => {
+      released = true;
+      releaseSessionReads();
+    });
+
+    expect(input.value).toBe("새 닉네임");
+    expect(sessionReads).toBe(1);
+  });
+
   it("saves a custom display name and allows resetting back to GitHub", async () => {
     const fetchMock = mockSettingsFetch();
 
